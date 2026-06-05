@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="vi" class="h-full bg-slate-950">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Ráp Căn - Solia Group</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        gold: {
+                            50: '#fdfbf7',
+                            100: '#fbf7ed',
+                            500: '#d4af37',
+                            600: '#c5a028',
+                            700: '#a3801c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- SheetJS (XLSX) Library for direct Excel Import/Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <style>
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.5; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+            100% { transform: scale(0.95); opacity: 0.5; }
+        }
+        .active-pulse {
+            animation: pulse-ring 2s infinite ease-in-out;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b1329;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+    </style>
+</head>
+<body class="h-full text-slate-100 font-sans antialiased flex flex-col">
+
+    <!-- HEADER & STATUS BAR -->
+    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-40 px-6 py-4">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <!-- Brand & Event title -->
+            <div>
+                <div class="flex items-center gap-2 mb-1">
+                    <span class="px-2 py-0.5 text-xs font-semibold bg-gold-500/10 text-gold-500 border border-gold-500/20 rounded">SOLIA GROUP</span>
+                    <span class="text-xs text-slate-400">Ban Điều Hành Kinh Doanh - Giám đốc Đinh Trọng Thành</span>
+                </div>
+                <h1 class="text-xl md:text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+                    <i data-lucide="layout-grid" class="text-gold-500 w-6 h-6"></i>
+                    Hệ Thống Ráp Căn
+                </h1>
+            </div>
+
+            <!-- Global Action & Config -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                
+                <!-- ĐỒNG HỒ THỜI GIAN THỰC HỆ THỐNG -->
+                <div class="flex items-center gap-2 bg-slate-950 border border-slate-800 px-3 py-1.5 rounded-lg shadow-inner">
+                    <i data-lucide="clock" class="w-4 h-4 text-gold-500 animate-pulse"></i>
+                    <span id="realtime-clock" class="font-mono text-xs font-black text-slate-300">--:--:-- - --/--/----</span>
+                </div>
+
+                <!-- ADMIN SECURITY SHIELD INDICATOR -->
+                <button onclick="toggleAdminLock()" class="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg transition border border-slate-700 bg-slate-900 hover:bg-slate-850" id="admin-shield-btn">
+                    <i data-lucide="lock" class="w-4 h-4 text-rose-500" id="admin-shield-icon"></i>
+                    <span id="admin-shield-text" class="text-rose-400">Admin Locked</span>
+                </button>
+
+                <!-- BỘ CÔNG CỤ SAO LƯU AN TOÀN TUYỆT ĐỐI (BACKUP & RESTORE DATABASE) -->
+                <div class="flex items-center bg-slate-950 rounded-lg p-1 border border-slate-800 gap-1">
+                    <button onclick="exportSystemBackup()" class="flex items-center gap-1 px-2 py-1 text-[11px] font-medium bg-slate-900 hover:bg-indigo-950/40 text-indigo-300 rounded transition border border-indigo-900/30" title="Xuất file lưu trữ cứng chọn đường dẫn ngoài trình duyệt">
+                        <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                        <span>Sao Lưu Cứng</span>
+                    </button>
+                    <div class="relative overflow-hidden">
+                        <button onclick="triggerBackupImport()" class="flex items-center gap-1 px-2 py-1 text-[11px] font-medium bg-slate-900 hover:bg-amber-950/40 text-amber-300 rounded transition border border-amber-900/30">
+                            <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
+                            <span>Khôi Phục</span>
+                        </button>
+                        <input type="file" id="backup-file-input" accept=".json" class="absolute inset-0 opacity-0 cursor-pointer" style="display:none" onchange="importSystemBackup(event)">
+                    </div>
+                </div>
+
+                <!-- CÔNG CỤ NHẬP FILE EXCEL TRỰC TIẾP -->
+                <button onclick="openExcelImportModal()" class="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition shadow-lg shadow-indigo-900/20">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                    <span>Nhập Excel (.xlsx)</span>
+                </button>
+
+                <!-- Xuất Excel (.xlsx) -->
+                <button onclick="exportToExcel()" class="flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-emerald-800 hover:bg-emerald-700 text-white rounded-lg transition">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Xuất BC Giao Dịch</span>
+                </button>
+
+                <!-- Bộ cài đặt thời gian mặc định -->
+                <div class="flex items-center bg-slate-800/80 rounded-lg p-1.5 border border-slate-700">
+                    <span class="text-xs text-slate-400 px-2 font-medium">Thời gian:</span>
+                    <select id="default-time-select" class="bg-slate-950 text-white border-0 text-xs rounded px-2.5 py-1 focus:ring-1 focus:ring-gold-500 focus:outline-none">
+                        <option value="60">1 Phút</option>
+                        <option value="120">2 Phút</option>
+                        <option value="180" selected>3 Phút</option>
+                        <option value="300">5 Phút</option>
+                        <option value="600">10 Phút</option>
+                    </select>
+                </div>
+
+                <!-- Test Âm Thanh -->
+                <button onclick="playTestSound()" class="flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg border border-slate-700 transition">
+                    <i data-lucide="volume-2" class="w-4 h-4"></i>
+                    <span>Thử Chuông</span>
+                </button>
+
+                <!-- Reset Tất Cả -->
+                <button onclick="promptResetAll()" class="flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-rose-950/40 hover:bg-rose-900/50 text-rose-200 rounded-lg border border-rose-800/30 transition">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span>Reset Hệ Thống</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN BODY -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 flex flex-col lg:flex-row gap-6 overflow-hidden">
+        
+        <!-- SIDEBAR: STATS & LIVE NOTIFICATIONS -->
+        <div class="w-full lg:w-80 flex flex-col gap-4 shrink-0">
+            <!-- Thống Kê Tổng Quan -->
+            <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
+                <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <i data-lucide="pie-chart" class="w-4 h-4 text-gold-500"></i>
+                    Báo cáo tình trạng bán
+                </h2>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-slate-950/60 p-3 rounded-lg border border-slate-800">
+                        <span class="text-xs text-slate-400 block">Chưa Ráp Căn</span>
+                        <span id="stat-idle" class="text-xl font-bold text-slate-300">1000</span>
+                    </div>
+                    <div class="bg-amber-950/30 p-3 rounded-lg border border-amber-900/20">
+                        <span class="text-xs text-amber-400 block">Đang Ưu Tiên</span>
+                        <span id="stat-active" class="text-xl font-bold text-amber-400">0</span>
+                    </div>
+                    <div class="bg-emerald-950/30 p-3 rounded-lg border border-emerald-900/20">
+                        <span class="text-xs text-emerald-400 block">Đã Chuyển Cọc</span>
+                        <span id="stat-confirmed" class="text-xl font-bold text-emerald-400">0</span>
+                    </div>
+                    <div class="bg-rose-950/30 p-3 rounded-lg border border-rose-900/20">
+                        <span class="text-xs text-rose-400 block">Hết Lượt UT</span>
+                        <span id="stat-expired" class="text-xl font-bold text-rose-400">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tìm Kiếm & Lọc Nhanh -->
+            <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
+                <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <i data-lucide="search" class="w-4 h-4 text-gold-500"></i>
+                    Bộ máy tìm kiếm đa chiều
+                </h2>
+                <div class="space-y-3">
+                    <div class="relative">
+                        <input type="text" id="search-input" onkeyup="handleSearchKeyUp(event)" placeholder="Tìm STT, Mã căn, Khách, Sàn..." class="w-full bg-slate-950 border border-slate-800 rounded-lg py-2.5 pl-3 pr-10 text-xs focus:outline-none focus:border-gold-500 text-white placeholder-slate-500">
+                        <button onclick="searchBooking()" class="absolute right-2.5 top-3 text-slate-400 hover:text-white">
+                            <i data-lucide="arrow-right-circle" class="w-4.5 h-4.5"></i>
+                        </button>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="filterStatus('all')" class="px-2.5 py-1 text-[11px] rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700" id="filter-btn-all">Tất cả</button>
+                        <button onclick="filterStatus('active')" class="px-2.5 py-1 text-[11px] rounded bg-slate-900 hover:bg-slate-800 text-amber-400 border border-amber-900/20" id="filter-btn-active">Ưu tiên</button>
+                        <button onclick="filterStatus('expired')" class="px-2.5 py-1 text-[11px] rounded bg-slate-900 hover:bg-slate-800 text-rose-400 border border-rose-900/20" id="filter-btn-expired">Quá hạn</button>
+                        <button onclick="filterStatus('confirmed')" class="px-2.5 py-1 text-[11px] rounded bg-slate-900 hover:bg-slate-800 text-emerald-400 border border-emerald-900/20" id="filter-btn-confirmed">Đã ráp</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Nhật Ký Giao Dịch -->
+            <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4 flex-1 flex flex-col overflow-hidden min-h-[200px]">
+                <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-3 flex items-center justify-between">
+                    <span class="flex items-center gap-2">
+                        <i data-lucide="bell" class="w-4 h-4 text-gold-500"></i>
+                        Nhật ký khớp căn
+                    </span>
+                    <button onclick="clearLogs()" class="text-xs text-slate-500 hover:text-slate-300">Xóa hết</button>
+                </h2>
+                <div id="log-container" class="flex-1 overflow-y-auto space-y-2 text-xs">
+                    <div class="text-slate-500 italic text-center py-4">Chưa có hoạt động giao dịch...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOARD AREA (1,000 CELLS WITH OPTIMIZED PARTITIONING) -->
+        <div class="flex-1 flex flex-col bg-slate-900/40 border border-slate-800 rounded-xl p-4 md:p-6 overflow-hidden">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 border-b border-slate-800 pb-3">
+                <span class="text-sm font-semibold text-slate-300 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-gold-500 animate-pulse"></span>
+                    Danh Sách Điều Phối Ráp Căn
+                </span>
+                <span class="text-xs text-slate-400" id="grid-summary-text">Khởi tạo dữ liệu...</span>
+            </div>
+
+            <!-- Range Partitioning Controls -->
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-3 mb-2 border-b border-slate-850" id="range-selector">
+                <span class="text-xs text-slate-400 shrink-0 mr-1">Xem theo nhóm:</span>
+                <button onclick="selectRange(1, 200)" id="range-btn-1" class="px-2.5 py-1 text-xs font-semibold rounded bg-gold-500/10 text-gold-500 border border-gold-500/30 shrink-0">001 - 200</button>
+                <button onclick="selectRange(201, 400)" id="range-btn-201" class="px-2.5 py-1 text-xs font-semibold rounded bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-200 shrink-0">201 - 400</button>
+                <button onclick="selectRange(401, 600)" id="range-btn-401" class="px-2.5 py-1 text-xs font-semibold rounded bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-200 shrink-0">401 - 600</button>
+                <button onclick="selectRange(601, 800)" id="range-btn-601" class="px-2.5 py-1 text-xs font-semibold rounded bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-200 shrink-0">601 - 800</button>
+                <button onclick="selectRange(801, 1000)" id="range-btn-801" class="px-2.5 py-1 text-xs font-semibold rounded bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-200 shrink-0">801 - 1000</button>
+                <button onclick="selectRange(1, 1000)" id="range-btn-all" class="px-2.5 py-1 text-xs font-semibold rounded bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-200 shrink-0">Tất cả</button>
+            </div>
+
+            <!-- Grid Container -->
+            <div class="flex-1 overflow-y-auto pr-1">
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3" id="booking-grid">
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- DIRECT EXCEL IMPORT MODAL -->
+    <div id="excel-import-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-2xl rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+            <div class="px-6 py-4 border-b border-slate-800 flex justify-between items-center bg-slate-900/60">
+                <h3 class="font-bold text-lg text-white flex items-center gap-2">
+                    <i data-lucide="file-spreadsheet" class="text-indigo-400 w-6 h-6"></i>
+                    Nhập Danh Sách Booking Từ Excel (.xlsx)
+                </h3>
+                <button onclick="closeExcelImportModal()" class="text-slate-400 hover:text-white bg-slate-800/80 hover:bg-slate-800 p-1.5 rounded-lg transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <div class="p-6 space-y-4 overflow-y-auto flex-1">
+                <div class="bg-indigo-950/30 p-4 rounded-xl border border-indigo-900/30 space-y-2 text-xs">
+                    <h4 class="font-bold text-indigo-300 flex items-center gap-1.5">
+                        <i data-lucide="info" class="w-4 h-4"></i>
+                        CẤU TRÚC FILE EXCEL ĐẦU VÀO:
+                    </h4>
+                    <p class="text-slate-300">Hệ thống chấp nhận trực tiếp file Excel (.xlsx). File của anh nên có ít nhất 4 cột dữ liệu từ trái sang phải như sau:</p>
+                    <div class="bg-slate-950 p-2.5 rounded border border-indigo-950 font-mono text-[11px] text-indigo-200 mt-1.5 grid grid-cols-4 gap-2 text-center">
+                        <div class="border-r border-slate-800 pb-1">Cột A: STT (1-1000)</div>
+                        <div class="border-r border-slate-800 pb-1">Cột B: Họ Tên Khách</div>
+                        <div class="border-r border-slate-800 pb-1">Cột C: 4 số cuối CCCD</div>
+                        <div class="pb-1">Cột D: Sàn Phân Phối</div>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="block text-xs font-bold uppercase text-slate-400">Tải tệp Excel lên:</label>
+                    <div id="drop-zone" class="border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-xl p-8 text-center cursor-pointer transition bg-slate-950/40 relative">
+                        <input type="file" id="excel-file-input" accept=".xlsx, .xls" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" onchange="handleExcelUpload(event)">
+                        <div class="space-y-2">
+                            <i data-lucide="cloud-upload" class="w-10 h-10 text-indigo-400 mx-auto"></i>
+                            <p class="text-sm font-semibold text-slate-200">Kéo thả file Excel (.xlsx) vào đây hoặc nhấp để duyệt file</p>
+                            <p class="text-xs text-slate-500">Chỉ hỗ trợ định dạng .xlsx, .xls</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-xs font-bold uppercase text-slate-400">Hoặc sao chép & Dán thủ công từ Excel:</label>
+                        <span class="text-[10px] text-slate-500 italic">Hữu ích khi cần copy nhanh vài dòng</span>
+                    </div>
+                    <textarea id="excel-paste-area" rows="4" placeholder="1&#9;Nguyễn Văn A&#9;1234&#9;Solia Land&#10;2&#9;Trần Thị B&#9;5678&#9;F1 Đại Nam" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs font-mono text-emerald-400 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 placeholder-slate-600 leading-relaxed"></textarea>
+                </div>
+            </div>
+
+            <div class="p-4 bg-slate-950/60 border-t border-slate-800 flex items-center justify-between gap-3">
+                <span class="text-xs text-slate-500">Mọi dữ liệu trùng STT sẽ bị ghi đè.</span>
+                <div class="flex gap-3">
+                    <button onclick="closeExcelImportModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-lg transition border border-slate-700">Hủy</button>
+                    <button onclick="processExcelPaste()" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-lg transition shadow-lg shadow-indigo-900/20">Xác Nhận Nạp Từ Dán Text</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADMIN PASSWORD UNLOCK MODAL -->
+    <div id="admin-password-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[100] flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-sm rounded-2xl p-6 shadow-2xl text-center space-y-4">
+            <div class="mx-auto w-12 h-12 bg-gold-500/10 rounded-full flex items-center justify-center text-gold-500 border border-gold-500/20">
+                <i data-lucide="shield-alert" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h4 class="text-lg font-bold text-white">Yêu Cầu Xác Thực Admin</h4>
+                <p class="text-slate-400 text-xs mt-1">Vui lòng nhập mật khẩu Quản trị viên để thực hiện hành động này.</p>
+                <p class="text-slate-500 text-[10px] mt-0.5 italic">(Mật khẩu mặc định: 123456)</p>
+            </div>
+            <div class="space-y-2">
+                <input type="password" id="admin-password-input" placeholder="Mật khẩu Admin..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm text-center tracking-widest text-white focus:outline-none focus:border-gold-500 focus:ring-1 focus:ring-gold-500">
+            </div>
+            <div class="flex gap-3 pt-2">
+                <button onclick="closeAdminPasswordModal(false)" class="flex-1 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-xl border border-slate-700 transition">
+                    Hủy
+                </button>
+                <button onclick="submitAdminPassword()" class="flex-1 py-2 bg-gold-600 hover:bg-gold-500 text-white text-xs font-bold rounded-xl transition shadow-lg shadow-gold-900/20">
+                    Xác Thực
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- DETAIL CONTROL PANEL MODAL -->
+    <div id="control-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-2xl overflow-hidden shadow-2xl">
+            <div class="px-6 py-4 border-b border-slate-800 flex justify-between items-center bg-slate-900/60">
+                <h3 class="font-bold text-lg text-white flex items-center gap-2">
+                    <i data-lucide="settings-2" class="text-gold-500 w-5 h-5"></i>
+                    Ráp Căn & Khóa Booking Ưu Tiên #<span id="modal-booking-id">0</span>
+                </h3>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-white bg-slate-800/80 hover:bg-slate-800 p-1 rounded-lg transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <div class="p-6 space-y-5">
+                <div class="flex items-center justify-between p-4 rounded-xl bg-slate-950/60 border border-slate-800">
+                    <div>
+                        <span class="text-[10px] text-slate-400 block uppercase tracking-wider font-semibold mb-1">Trạng thái</span>
+                        <div id="modal-status-badge" class="inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold">
+                            </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[10px] text-slate-400 block uppercase tracking-wider font-semibold mb-1">Thời gian giữ</span>
+                        <div id="modal-timer-display" class="text-2xl font-bold font-mono tracking-wider text-slate-300">
+                            03:00
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-950/40 p-4 rounded-xl border border-slate-800 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-gold-500 flex items-center gap-1.5">
+                            <i data-lucide="file-text" class="w-4 h-4"></i>
+                            Thông Tin Sản Phẩm & Pháp Lý Chuyển Cọc
+                        </h4>
+                        <span id="modal-autofilled-badge" class="text-[9px] font-semibold bg-indigo-950 text-indigo-400 border border-indigo-900/30 px-1.5 py-0.5 rounded hidden">Nạp Sẵn từ Excel</span>
+                    </div>
+
+                    <div id="modal-confirmed-time-container" class="hidden p-3 rounded-lg bg-emerald-950/20 border border-emerald-900/30 text-xs text-emerald-300 flex items-center justify-between">
+                        <span class="font-semibold flex items-center gap-1.5">
+                            <i data-lucide="check-circle" class="w-4 h-4"></i>
+                            Thời điểm chuyển cọc:
+                        </span>
+                        <span id="modal-confirmed-time" class="font-mono font-bold"></span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="col-span-2 bg-indigo-950/10 border border-indigo-900/20 p-2.5 rounded-lg" id="unit-code-wrapper">
+                            <label class="block text-[11px] uppercase font-bold text-gold-500 mb-1">Mã sản phẩm (MÃ CĂN) <span class="text-red-500">*</span></label>
+                            <input type="text" id="modal-unit-code" oninput="checkDuplicateUnitCode(this.value)" placeholder="Gõ Mã Căn tại đây (Ví dụ: A-12.08, CH-03)..." class="w-full bg-slate-950 border border-indigo-500/50 rounded-lg px-3 py-2 text-sm text-emerald-400 font-bold focus:outline-none focus:border-gold-500 focus:ring-1 focus:ring-gold-500 transition-all">
+                            <!-- Duplicate warning badge - hidden by default -->
+                            <div id="duplicate-unit-warning" class="hidden mt-2 flex items-start gap-2 bg-rose-950/60 border border-rose-500/50 rounded-lg px-3 py-2">
+                                <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-400 shrink-0 mt-0.5"></i>
+                                <div>
+                                    <p class="text-[11px] font-bold text-rose-300">TRÙNG MÃ CĂN!</p>
+                                    <p id="duplicate-unit-detail" class="text-[10px] text-rose-400 mt-0.5 leading-relaxed"></p>
+                                </div>
+                            </div>
+                            <p class="text-[9px] text-slate-400 mt-1 italic">Mẹo: Chỉ cần nhập mã căn và bấm Chuyển Cọc để hoàn tất khớp căn lập tức!</p>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] uppercase font-semibold text-slate-400 mb-1">4 Số Cuối CCCD <span class="text-red-500">*</span></label>
+                            <input type="text" id="modal-cccd" maxlength="4" placeholder="Nhập 4 số cuối" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-gold-500 focus:ring-1 focus:ring-gold-500">
+                        </div>
+                        <div class="col-span-2">
+                            <label class="block text-[10px] uppercase font-semibold text-slate-400 mb-1">Họ Tên Khách Hàng <span class="text-red-500">*</span></label>
+                            <input type="text" id="modal-client-name" placeholder="Ví dụ: Nguyễn Văn A" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-gold-500 focus:ring-1 focus:ring-gold-500">
+                        </div>
+                        <div class="col-span-2">
+                            <label class="block text-[10px] uppercase font-semibold text-slate-400 mb-1">Tên Sàn / Đại Lý Phân Phối <span class="text-red-500">*</span></label>
+                            <input type="text" id="modal-agency-name" placeholder="Ví dụ: Solia Land, F1 Đại Nam..." class="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-gold-500 focus:ring-1 focus:ring-gold-500">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <div class="w-1/2">
+                        <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Cài lại thời gian (Giây):</label>
+                        <div class="flex gap-1.5">
+                            <input type="number" id="modal-custom-time" value="180" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-gold-500">
+                            <button onclick="applyCustomTime()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[10px] font-semibold rounded-lg transition">Sét</button>
+                        </div>
+                    </div>
+                    <div class="w-1/2 flex gap-2 pt-4">
+                        <button id="modal-btn-start" onclick="triggerModalAction('start')" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold rounded-lg transition shadow-lg shadow-amber-900/15">
+                            <i data-lucide="play" class="w-4 h-4"></i>
+                            <span>Ưu Tiên 3'</span>
+                        </button>
+                        <button id="modal-btn-pause" onclick="triggerModalAction('pause')" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold rounded-lg transition border border-slate-700">
+                            <i data-lucide="pause" class="w-4 h-4"></i>
+                            <span>Tạm Dừng</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 border-t border-slate-800 pt-4">
+                    <button onclick="triggerModalAction('confirm')" class="flex items-center justify-center gap-2 p-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm rounded-xl transition duration-150 shadow-lg shadow-emerald-900/20 col-span-2">
+                        <i data-lucide="shield-check" class="w-5 h-5"></i>
+                        <span>CHUYỂN CỌC KHÔNG HOÀN LẠI</span>
+                    </button>
+                    <button onclick="triggerModalAction('reset')" class="flex items-center justify-center gap-1.5 p-2 bg-slate-950/40 hover:bg-rose-950/40 text-rose-300 border border-slate-800 hover:border-rose-900/40 text-xs font-semibold rounded-lg transition col-span-2">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        <span>HỦY GIỮ CHỖ (RESET Ô)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ALARM DIALOG MODAL -->
+    <div id="alarm-modal" class="fixed inset-0 bg-rose-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-slate-900 border-2 border-rose-500 w-full max-w-sm rounded-2xl overflow-hidden shadow-2xl text-center p-6 space-y-4">
+            <div class="mx-auto w-16 h-16 bg-rose-500/10 rounded-full flex items-center justify-center active-pulse border border-rose-500/30">
+                <i data-lucide="bell" class="w-8 h-8 text-rose-500"></i>
+            </div>
+            <div>
+                <h3 class="text-xl font-bold text-white uppercase">Quá Hạn Ưu Tiên!</h3>
+                <p class="text-slate-400 mt-1">Lượt giữ chỗ số <span id="alarm-booking-id" class="font-bold text-rose-400 text-lg">000</span> đã hết thời gian giữ căn 3 phút.</p>
+            </div>
+            <div class="pt-2 flex gap-3">
+                <button onclick="stopAlarm()" class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-semibold rounded-xl transition">
+                    Tắt Chuông
+                </button>
+                <button onclick="reCountAlarmBooking()" class="flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold rounded-xl transition">
+                    Gia Hạn 3 Phút
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- DATA STORAGE & LOGIC CORE SCRIPT -->
+    <script>
+        const TOTAL_BOOKINGS = 1000;
+        let bookings = [];
+        let activeFilter = 'all';
+        let currentSelectedBookingId = null;
+        let searchQuery = '';
+
+        // Phân vùng hiển thị mặc định
+        let rangeStart = 1;
+        let rangeEnd = 200;
+
+        // Custom Confirm Callback
+        let confirmCallback = null;
+
+        // Admin Security Authorization State
+        let isAdminUnlocked = false;
+        let adminPasswordHash = "123456"; // Mật khẩu mặc định
+        let pendingActionAfterUnlock = null;
+
+        // Track alarm state to prevent multiple overlapping alarms
+        let alarmTriggeredIds = new Set();
+
+        // Tự động đếm dựa trên timestamp mốc giờ thực tế
+        function updateSystemClock() {
+            const now = new Date();
+            const timeStr = String(now.getHours()).padStart(2, '0') + ':' + 
+                            String(now.getMinutes()).padStart(2, '0') + ':' + 
+                            String(now.getSeconds()).padStart(2, '0');
+            const dateStr = String(now.getDate()).padStart(2, '0') + '/' + 
+                            String(now.getMonth() + 1).padStart(2, '0') + '/' + 
+                            now.getFullYear();
+            const clockEl = document.getElementById('realtime-clock');
+            if (clockEl) {
+                clockEl.textContent = `${timeStr} - ${dateStr}`;
+            }
+
+            let needsRender = false;
+            let firstExpiredId = null; // Chỉ trigger alarm cho booking đầu tiên hết giờ mỗi tick
+            bookings.forEach(b => {
+                if (b.status === 'active' && b.timerEndTime) {
+                    const secondsLeft = Math.max(0, Math.round((b.timerEndTime - Date.now()) / 1000));
+                    if (b.timeLeft !== secondsLeft) {
+                        b.timeLeft = secondsLeft;
+                        updateCellUI(b);
+                        if (b.timeLeft <= 0 && !alarmTriggeredIds.has(b.id)) {
+                            b.status = 'expired';
+                            b.timerEndTime = null;
+                            alarmTriggeredIds.add(b.id);
+                            addLog(`Booking #${String(b.id).padStart(3, '0')} đã quá hạn ưu tiên!`, "danger");
+                            if (!firstExpiredId) firstExpiredId = b.id; // Chỉ lấy booking đầu tiên để hiện alarm
+                            needsRender = true;
+                        }
+                    }
+                }
+            });
+            if (firstExpiredId) {
+                triggerAlarm(firstExpiredId);
+            }
+            if (needsRender) {
+                renderGrid();
+                saveAllData();
+            }
+        }
+
+        function showCustomAlert(title, message) {
+            document.getElementById('custom-alert-title').textContent = title;
+            document.getElementById('custom-alert-message').textContent = message;
+            document.getElementById('custom-alert-modal').classList.remove('hidden');
+        }
+
+        function closeCustomAlert() {
+            document.getElementById('custom-alert-modal').classList.add('hidden');
+        }
+
+        function showCustomConfirm(title, message, callback) {
+            document.getElementById('custom-confirm-title').textContent = title;
+            document.getElementById('custom-confirm-message').textContent = message;
+            confirmCallback = callback;
+            document.getElementById('custom-confirm-modal').classList.remove('hidden');
+        }
+
+        function closeCustomConfirm(result) {
+            document.getElementById('custom-confirm-modal').classList.add('hidden');
+            if (result && confirmCallback) {
+                confirmCallback();
+            }
+            confirmCallback = null;
+        }
+
+        // BẢO MẬT ADMIN MODAL LOCK
+        function toggleAdminLock() {
+            if (isAdminUnlocked) {
+                isAdminUnlocked = false;
+                sessionStorage.removeItem("admin_authorized");
+                updateAdminLockUI();
+                addLog("Chế độ bảo mật Admin đã được khóa lại.", "info");
+            } else {
+                openAdminPasswordModal(null);
+            }
+        }
+
+        function openAdminPasswordModal(actionCallback) {
+            pendingActionAfterUnlock = actionCallback;
+            document.getElementById('admin-password-input').value = '';
+            document.getElementById('admin-password-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('admin-password-input').focus(), 150);
+        }
+
+        function closeAdminPasswordModal(success = false) {
+            document.getElementById('admin-password-modal').classList.add('hidden');
+            if (!success) pendingActionAfterUnlock = null;
+        }
+
+        function submitAdminPassword() {
+            const password = document.getElementById('admin-password-input').value;
+            if (password === adminPasswordHash) {
+                isAdminUnlocked = true;
+                sessionStorage.setItem("admin_authorized", "true");
+                updateAdminLockUI();
+                closeAdminPasswordModal(true);
+                addLog("Mở khóa quyền cấu hình Admin thành công.", "success");
+                if (pendingActionAfterUnlock) pendingActionAfterUnlock();
+                pendingActionAfterUnlock = null;
+            } else {
+                showCustomAlert("Sai mật khẩu", "Mật khẩu Admin không chính xác.");
+            }
+        }
+
+        function updateAdminLockUI() {
+            const btn = document.getElementById('admin-shield-btn');
+            const icon = document.getElementById('admin-shield-icon');
+            const text = document.getElementById('admin-shield-text');
+
+            if (isAdminUnlocked) {
+                btn.className = "flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg transition border border-gold-500/30 bg-gold-500/10 hover:bg-gold-500/20";
+                icon.className = "w-4 h-4 text-gold-500";
+                icon.setAttribute("data-lucide", "unlock");
+                text.className = "text-gold-500";
+                text.textContent = "Admin Unlocked";
+            } else {
+                btn.className = "flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg transition border border-slate-700 bg-slate-900 hover:bg-slate-850";
+                icon.className = "w-4 h-4 text-rose-500";
+                icon.setAttribute("data-lucide", "lock");
+                text.className = "text-rose-400";
+                text.textContent = "Admin Locked";
+            }
+            lucide.createIcons();
+        }
+
+        function executeSecureAction(actionCallback) {
+            if (isAdminUnlocked) actionCallback();
+            else openAdminPasswordModal(actionCallback);
+        }
+
+        // KHỞI TẠO CƠ SỞ DỮ LIỆU
+        function initializeData() {
+            bookings = [];
+            const defaultSeconds = parseInt(document.getElementById('default-time-select').value);
+            for (let i = 1; i <= TOTAL_BOOKINGS; i++) {
+                bookings.push({
+                    id: i,
+                    status: 'idle', 
+                    timeLeft: defaultSeconds,
+                    maxTime: defaultSeconds,
+                    timerId: null,
+                    timerEndTime: null, 
+                    unitCode: '',
+                    clientName: '',
+                    agencyName: '',
+                    cccd: '',
+                    confirmedAt: '' 
+                });
+            }
+        }
+
+        // TỰ ĐỘNG LƯU VÀO TRÌNH DUYỆT (CHỐNG MẤT ĐIỆN / TẮT MÁY ĐỘT NGỘT)
+        function saveAllData() {
+            const serializedData = bookings.map(b => ({
+                id: b.id,
+                status: b.status,
+                timeLeft: b.timeLeft,
+                maxTime: b.maxTime,
+                timerEndTime: b.timerEndTime,
+                unitCode: b.unitCode,
+                clientName: b.clientName,
+                agencyName: b.agencyName,
+                cccd: b.cccd,
+                confirmedAt: b.confirmedAt
+            }));
+            localStorage.setItem("solia_booking_data_1000", JSON.stringify(serializedData));
+        }
+
+        // Tải dữ liệu tự động từ LocalStorage
+        function loadSavedData() {
+            const localData = localStorage.getItem("solia_booking_data_1000");
+            if (localData) {
+                try {
+                    const parsed = JSON.parse(localData);
+                    parsed.forEach(savedItem => {
+                        const booking = bookings.find(b => b.id === savedItem.id);
+                        if (booking) {
+                            booking.status = savedItem.status;
+                            booking.timeLeft = savedItem.timeLeft;
+                            booking.maxTime = savedItem.maxTime;
+                            booking.timerEndTime = savedItem.timerEndTime;
+                            booking.unitCode = savedItem.unitCode || '';
+                            booking.clientName = savedItem.clientName || '';
+                            booking.agencyName = savedItem.agencyName || '';
+                            booking.cccd = savedItem.cccd || '';
+                            booking.confirmedAt = savedItem.confirmedAt || '';
+
+                            if (booking.status === 'active' && booking.timerEndTime) {
+                                resumeTimer(booking);
+                            }
+                        }
+                    });
+                    addLog("Tự động khôi phục phiên làm việc từ LocalStorage trình duyệt.", "success");
+                } catch (e) {
+                    console.error("Lỗi đọc dữ liệu đệm trình duyệt", e);
+                }
+            }
+        }
+
+        // TÍNH NĂNG CHỌN ĐƯỜNG DẪN SAO LƯU CỨNG RA NGOÀI (CHỐNG XOÁ CACHE/CÀI LẠI WIN MẤT DATA)
+        function exportSystemBackup() {
+            executeSecureAction(() => {
+            try {
+                const serializedData = bookings.map(b => ({
+                    id: b.id, status: b.status, timeLeft: b.timeLeft, maxTime: b.maxTime,
+                    timerEndTime: b.timerEndTime, unitCode: b.unitCode, clientName: b.clientName,
+                    agencyName: b.agencyName, cccd: b.cccd, confirmedAt: b.confirmedAt
+                }));
+
+                const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(serializedData));
+                const downloadAnchor = document.createElement('a');
+                downloadAnchor.setAttribute("href", dataStr);
+                
+                // Đặt tên file backup kèm mốc thời gian thực
+                const now = new Date();
+                const timeTag = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}_${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`;
+                downloadAnchor.setAttribute("download", `SOLIA_RAPCAN_BACKUP_${timeTag}.json`);
+                
+                document.body.appendChild(downloadAnchor);
+                downloadAnchor.click();
+                document.body.removeChild(downloadAnchor);
+                
+                addLog("Đã tạo file sao lưu cứng (.json). Anh hãy chọn đường dẫn lưu vào USB hoặc ổ đĩa an toàn.", "success");
+            } catch (err) {
+                showCustomAlert("Lỗi", "Không thể xuất file sao lưu hệ thống.");
+            }
+            });
+        }
+
+        function triggerBackupImport() {
+            executeSecureAction(() => {
+                const inp = document.getElementById('backup-file-input');
+                inp.style.display = 'block';
+                inp.click();
+                setTimeout(() => { inp.style.display = 'none'; }, 500);
+            });
+        }
+
+        // ĐỌC VÀ KHÔI PHỤC FILE DỮ LIỆU CỨNG TỪ ĐƯỜNG DẪN NGOÀI
+        function importSystemBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsedData = JSON.parse(e.target.result);
+                    if (!Array.isArray(parsedData)) {
+                        showCustomAlert("Lỗi cấu trúc", "File sao lưu không đúng định dạng chuẩn của Hệ Thống Ráp Căn.");
+                        return;
+                    }
+
+                    // Tắt toàn bộ các timer đang đếm hiện tại
+                    bookings.forEach(b => { if (b.timerId) clearInterval(b.timerId); });
+                    initializeData();
+
+                    // Ghi đè dữ liệu khôi phục vào hệ thống
+                    parsedData.forEach(savedItem => {
+                        const booking = bookings.find(b => b.id === savedItem.id);
+                        if (booking) {
+                            booking.status = savedItem.status;
+                            booking.timeLeft = savedItem.timeLeft;
+                            booking.maxTime = savedItem.maxTime;
+                            booking.timerEndTime = savedItem.timerEndTime;
+                            booking.unitCode = savedItem.unitCode || '';
+                            booking.clientName = savedItem.clientName || '';
+                            booking.agencyName = savedItem.agencyName || '';
+                            booking.cccd = savedItem.cccd || '';
+                            booking.confirmedAt = savedItem.confirmedAt || '';
+
+                            if (booking.status === 'active' && booking.timerEndTime) {
+                                resumeTimer(booking);
+                            }
+                        }
+                    });
+
+                    renderGrid();
+                    saveAllData(); // Đồng bộ lại vào LocalStorage
+                    addLog("KHÔI PHỤC THÀNH CÔNG: Toàn bộ giỏ hàng đã được dựng lại từ file sao lưu cứng.", "success");
+                    showCustomAlert("Khôi phục thành công", "Hệ thống ráp căn đã được đồng bộ phục hồi trạng thái hoàn tất!");
+                } catch (err) {
+                    showCustomAlert("Lỗi đọc file", "Không thể nạp dữ liệu từ file này. File có thể bị hỏng.");
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = ''; // Reset input
+        }
+
+        function resumeTimer(booking) {
+            // Không cần setInterval riêng - updateSystemClock đã xử lý tick mỗi giây
+            // Chỉ cần đảm bảo timerEndTime hợp lệ; nếu đã hết hạn thì chuyển expired ngay
+            if (!booking.timerEndTime || booking.timerEndTime <= Date.now()) {
+                booking.status = 'expired';
+                booking.timerEndTime = null;
+            }
+        }
+
+        function selectRange(start, end) {
+            rangeStart = start; rangeEnd = end;
+            const isAll = (start === 1 && end === 1000);
+            const rangeBtns = [1, 201, 401, 601, 801];
+            rangeBtns.forEach(val => {
+                const btn = document.getElementById(`range-btn-${val}`);
+                const isActive = !isAll && (val === start);
+                if (btn) btn.className = isActive ? "px-2.5 py-1 text-xs font-semibold rounded bg-gold-500/10 text-gold-500 border border-gold-500/30 shrink-0" : "px-2.5 py-1 text-xs font-semibold rounded bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-200 shrink-0";
+            });
+            const btnAll = document.getElementById('range-btn-all');
+            if (btnAll) btnAll.className = isAll ? "px-2.5 py-1 text-xs font-semibold rounded bg-gold-500/10 text-gold-500 border border-gold-500/30 shrink-0" : "px-2.5 py-1 text-xs font-semibold rounded bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-200 shrink-0";
+            renderGrid();
+        }
+
+        function renderGrid() {
+            const container = document.getElementById('booking-grid');
+            container.innerHTML = '';
+            let shownCount = 0;
+
+            bookings.forEach(booking => {
+                if (searchQuery) {
+                    const q = searchQuery.toLowerCase();
+                    if (!String(booking.id).includes(q) && !booking.unitCode.toLowerCase().includes(q) && !booking.clientName.toLowerCase().includes(q) && !booking.agencyName.toLowerCase().includes(q) && !booking.cccd.includes(q)) return;
+                } else {
+                    if (booking.id < rangeStart || booking.id > rangeEnd) return;
+                }
+                if (activeFilter !== 'all' && booking.status !== activeFilter) return;
+                shownCount++;
+
+                let statusClasses = '', statusLabel = 'Chưa ráp', textCol = 'text-slate-400', timeBadgeClass = 'bg-slate-950/80 text-slate-500';
+                const hasPreloadedData = booking.clientName && booking.status === 'idle';
+                const isTimerActive = booking.status === 'active';
+
+                if (booking.status === 'idle') {
+                    if (hasPreloadedData) { statusClasses = 'bg-gold-500/5 hover:bg-gold-500/10 border-gold-500/30 hover:border-gold-500/60 shadow-md shadow-gold-950/5'; statusLabel = 'Chờ ráp căn'; textCol = 'text-gold-500'; }
+                    else { statusClasses = 'bg-slate-900/40 hover:bg-slate-800 border-slate-800 hover:border-slate-700'; statusLabel = 'Sẵn sàng'; textCol = 'text-slate-400'; }
+                } else if (booking.status === 'active') { statusClasses = 'bg-amber-950/20 border-amber-500/80 shadow-lg shadow-amber-950/10 active-pulse'; statusLabel = 'Đang đếm'; textCol = 'text-amber-400'; timeBadgeClass = 'bg-amber-500/15 text-amber-300 border border-amber-500/20'; } 
+                else if (booking.status === 'paused') { statusClasses = 'bg-slate-800/80 border-slate-600'; statusLabel = 'Tạm dừng'; textCol = 'text-slate-300'; timeBadgeClass = 'bg-slate-700 text-slate-300'; } 
+                else if (booking.status === 'expired') { statusClasses = 'bg-rose-950/40 border-rose-600 shadow-lg shadow-rose-950/20 active-pulse'; statusLabel = 'Quá hạn giữ'; textCol = 'text-rose-400 font-extrabold'; timeBadgeClass = 'bg-rose-500/20 text-rose-300 border border-rose-500/30'; } 
+                else if (booking.status === 'confirmed') { statusClasses = 'bg-emerald-950/40 border-emerald-500/80 shadow-lg shadow-emerald-950/15'; statusLabel = 'ĐÃ RÁP CĂN'; textCol = 'text-emerald-400 font-extrabold'; timeBadgeClass = 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/20'; }
+
+                const formattedTime = formatTime(booking.timeLeft);
+                let detailsBlock = '';
+                if (booking.status === 'confirmed') {
+                    detailsBlock = `<div class="mt-1 space-y-0.5"><div class="text-[11px] font-bold text-emerald-300 bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-800/40 truncate flex items-center justify-between"><span>Căn: ${booking.unitCode || 'N/A'}</span><span class="text-[9px] opacity-75">${booking.cccd ? `*${booking.cccd}` : ''}</span></div><div class="text-[10px] text-slate-300 truncate font-semibold">${booking.clientName || 'N/A'}</div><div class="text-[9px] text-emerald-400 font-semibold truncate flex items-center gap-1 mt-1 bg-emerald-950/50 px-1.5 py-0.5 rounded border border-emerald-900/30"><i data-lucide="check-circle" class="w-3 h-3"></i><span class="truncate">Cọc: ${booking.confirmedAt || 'Vừa xong'}</span></div></div>`;
+                } else if (booking.status === 'active' || booking.status === 'paused' || booking.status === 'expired') {
+                    detailsBlock = `<div class="mt-1 space-y-0.5"><div class="text-[11px] font-bold text-slate-300 bg-slate-950/60 px-1.5 py-0.5 rounded border border-slate-800 truncate flex items-center justify-between"><span class="truncate">Khách: ${booking.clientName || 'Chưa nạp'}</span><span class="text-[9px] opacity-75">${booking.cccd ? `*${booking.cccd}` : ''}</span></div><div class="text-[10px] text-slate-400 truncate">${booking.unitCode ? `Căn dự kiến: ${booking.unitCode}` : 'Chờ ráp căn...'}</div></div>`;
+                } else {
+                    detailsBlock = hasPreloadedData ? `<div class="mt-1 space-y-0.5"><div class="text-[10px] text-slate-300 font-semibold truncate">${booking.clientName}</div><div class="text-[9px] text-slate-500 truncate">Sàn: ${booking.agencyName || 'Tự do'}</div></div>` : `<div class="text-[10px] text-slate-600 italic mt-2">Phòng trống...</div>`;
+                }
+
+                const cell = document.createElement('div');
+                cell.className = `border-2 p-3 rounded-xl cursor-pointer transition-all duration-150 flex flex-col justify-between h-36 relative overflow-hidden ${statusClasses}`;
+                cell.setAttribute('onclick', `openControlPanel(${booking.id})`);
+                cell.id = `booking-cell-${booking.id}`;
+                cell.innerHTML = `
+                    <div class="flex items-start justify-between"><span class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">STT</span>${hasPreloadedData ? `<span class="text-[8px] font-bold text-gold-500/80 bg-gold-500/10 border border-gold-500/20 px-1 rounded">Có Data</span>` : `<span class="w-1.5 h-1.5 rounded-full ${isTimerActive ? 'bg-amber-400 animate-ping' : ''}"></span>`}</div>
+                    <div class="flex items-baseline justify-between mt-0.5"><span class="text-xl font-black ${textCol}">${String(booking.id).padStart(3, '0')}</span><span class="text-[8px] font-extrabold uppercase ${textCol} tracking-wider">${statusLabel}</span></div>
+                    ${detailsBlock}
+                    <div class="flex items-center justify-between mt-auto pt-2 border-t border-slate-850"><span class="text-[10px] font-mono font-bold py-0.5 px-1.5 rounded ${timeBadgeClass}">${formattedTime}</span>
+                        <div class="flex items-center gap-1.5">
+                            ${booking.status === 'idle' ? `<button onclick="event.stopPropagation(); startTimer(${booking.id})" class="p-1 rounded bg-slate-800 hover:bg-gold-500 hover:text-white transition"><i data-lucide="play" class="w-3 h-3 text-slate-400 hover:text-white"></i></button>` : ''}
+                            ${booking.status === 'active' ? `<button onclick="event.stopPropagation(); openControlPanel(${booking.id})" class="p-1 rounded bg-emerald-950 text-emerald-400 hover:bg-emerald-600 hover:text-white transition"><i data-lucide="shield-check" class="w-3 h-3"></i></button>` : ''}
+                            ${booking.status === 'expired' ? `<button onclick="event.stopPropagation(); resetTimer(${booking.id})" class="p-1 rounded bg-rose-950 text-rose-400 hover:bg-slate-800 transition"><i data-lucide="rotate-ccw" class="w-3 h-3"></i></button>` : ''}
+                        </div>
+                    </div>`;
+                container.appendChild(cell);
+            });
+            const filterLabels = { all: null, active: 'Đang Ưu Tiên', expired: 'Quá Hạn', confirmed: 'Đã Ráp Căn' };
+            const filterLabel = filterLabels[activeFilter];
+            if (searchQuery) { document.getElementById('grid-summary-text').textContent = `Tìm kiếm thấy ${shownCount} kết quả khớp`; }
+            else if (filterLabel) { document.getElementById('grid-summary-text').textContent = `Lọc theo trạng thái "${filterLabel}": ${shownCount} ô`; }
+            else { document.getElementById('grid-summary-text').textContent = `Hiển thị nhóm từ ô #${String(rangeStart).padStart(3, '0')} đến #${String(rangeEnd).padStart(3, '0')}`; }
+            lucide.createIcons(); updateStatsAndMetrics();
+        }
+
+        function formatTime(seconds) { const m = Math.floor(seconds / 60); const s = seconds % 60; return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`; }
+
+        function startTimer(id) {
+            const booking = bookings.find(b => b.id === id); if (!booking || booking.status === 'active') return;
+            const defaultSeconds = parseInt(document.getElementById('default-time-select').value);
+            // Reset thời gian khi bắt đầu từ trạng thái idle, confirmed hoặc expired
+            if (booking.status === 'idle' || booking.status === 'confirmed' || booking.status === 'expired') { booking.timeLeft = defaultSeconds; booking.maxTime = defaultSeconds; }
+            // Nếu đang paused thì dùng timeLeft còn lại (không reset)
+            booking.status = 'active'; booking.timerEndTime = Date.now() + (booking.timeLeft * 1000);
+            // Không dùng setInterval riêng - updateSystemClock (1s) đã xử lý tick để tránh double-trigger
+            addLog(`Bắt đầu ưu tiên tính giờ ráp căn cho ô STT #${String(booking.id).padStart(3, '0')}.`, "warning");
+            renderGrid(); saveAllData();
+        }
+
+        function pauseTimer(id) {
+            const booking = bookings.find(b => b.id === id);
+            if (booking && booking.status === 'active') {
+                clearInterval(booking.timerId); booking.timerId = null; booking.status = 'paused'; booking.timerEndTime = null;
+                addLog(`Tạm dừng đếm giờ ô STT #${String(booking.id).padStart(3, '0')}.`, "info");
+                renderGrid(); saveAllData();
+            }
+        }
+
+        function confirmBooking(id, data = {}) {
+            const booking = bookings.find(b => b.id === id); if (!booking) return;
+            if (booking.timerId) { clearInterval(booking.timerId); booking.timerId = null; }
+            booking.status = 'confirmed'; booking.timeLeft = 0; booking.timerEndTime = null;
+            alarmTriggeredIds.delete(id);
+            
+            const now = new Date();
+            booking.confirmedAt = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')} - ${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+            booking.unitCode = data.unitCode; booking.clientName = data.clientName; booking.agencyName = data.agencyName; booking.cccd = data.cccd;
+
+            addLog(`ĐỒNG Ý CHUYỂN CỌC KHÔNG HOÀN LẠI: Ô STT #${String(booking.id).padStart(3, '0')} khóa thành công căn [${booking.unitCode}] lúc ${booking.confirmedAt}.`, "success");
+            renderGrid(); saveAllData();
+        }
+
+        function resetTimer(id) {
+            const booking = bookings.find(b => b.id === id); if (!booking) return;
+            if (booking.timerId) { clearInterval(booking.timerId); booking.timerId = null; }
+            const defaultSeconds = parseInt(document.getElementById('default-time-select').value);
+            booking.status = 'idle'; booking.timeLeft = defaultSeconds; booking.maxTime = defaultSeconds; booking.timerEndTime = null;
+            booking.unitCode = ''; booking.clientName = ''; booking.agencyName = ''; booking.cccd = ''; booking.confirmedAt = '';
+            alarmTriggeredIds.delete(id); // Reset trạng thái alarm để có thể kích hoạt lại
+            addLog(`Giải phóng quỹ căn & đưa ô STT #${String(booking.id).padStart(3, '0')} về trạng thái trống.`, "info");
+            renderGrid(); saveAllData();
+        }
+
+        function updateCellUI(booking) {
+            const cell = document.getElementById(`booking-cell-${booking.id}`); if (!cell) return;
+            const timeBadge = cell.querySelector('.font-mono'); if (timeBadge) timeBadge.textContent = formatTime(booking.timeLeft);
+        }
+
+        function updateStatsAndMetrics() {
+            document.getElementById('stat-idle').textContent = bookings.filter(b => b.status === 'idle').length;
+            document.getElementById('stat-active').textContent = bookings.filter(b => b.status === 'active').length;
+            document.getElementById('stat-confirmed').textContent = bookings.filter(b => b.status === 'confirmed').length;
+            document.getElementById('stat-expired').textContent = bookings.filter(b => b.status === 'expired').length;
+        }
+
+        function handleSearchKeyUp(event) { searchQuery = event.target.value.trim(); renderGrid(); }
+
+        function searchBooking() {
+            const searchInput = document.getElementById('search-input').value.trim(); if (!searchInput) return;
+            const id = parseInt(searchInput);
+            if (id && id >= 1 && id <= TOTAL_BOOKINGS) {
+                if (id <= 200) selectRange(1, 200); else if (id <= 400) selectRange(201, 400); else if (id <= 600) selectRange(401, 600); else if (id <= 800) selectRange(601, 800); else selectRange(801, 1000);
+                openControlPanel(id);
+            } else {
+                const found = bookings.find(b => b.unitCode.toLowerCase().includes(searchInput.toLowerCase()) || b.clientName.toLowerCase().includes(searchInput.toLowerCase()) || b.agencyName.toLowerCase().includes(searchInput.toLowerCase()));
+                if (found) {
+                    if (found.id <= 200) selectRange(1, 200); else if (found.id <= 400) selectRange(201, 400); else if (found.id <= 600) selectRange(401, 600); else if (found.id <= 800) selectRange(601, 800); else selectRange(801, 1000);
+                    openControlPanel(found.id);
+                } else showCustomAlert("Không tìm thấy kết quả", `Không khớp từ khóa: "${searchInput}"`);
+            }
+        }
+
+        function filterStatus(status) {
+            activeFilter = status;
+            ['all', 'active', 'expired', 'confirmed'].forEach(f => {
+                const btn = document.getElementById(`filter-btn-${f}`);
+                if (f === status) { btn.classList.add('ring-1', 'ring-slate-400', 'bg-slate-700'); btn.classList.remove('bg-slate-900', 'bg-slate-800'); } 
+                else { btn.classList.remove('ring-1', 'ring-slate-400', 'bg-slate-700'); btn.classList.add('bg-slate-900'); }
+            });
+            renderGrid();
+        }
+
+        function exportToExcel() {
+            try {
+                const data = [["Số Thứ Tự", "Trạng Thái Giao Dịch", "Thời Gian Giữ Còn Lại (s)", "Mã Căn Hộ Ráp", "Họ Tên Khách Hàng", "Tên Sàn Phân Phối", "4 Số Cuối CCCD", "Mốc Giờ Xác Nhận Cọc (Real-time)"]];
+                bookings.forEach(b => {
+                    let stText = b.status === 'idle' ? (b.clientName ? "Chờ ráp căn" : "Chưa ráp") : b.status === 'active' ? "Đang giữ ưu tiên" : b.status === 'paused' ? "Tạm dừng" : b.status === 'expired' ? "Quá hạn" : "ĐÃ XÁC NHẬN CỌC";
+                    data.push([b.id, stText, b.timeLeft, b.unitCode, b.clientName, b.agencyName, b.cccd, b.confirmedAt]);
+                });
+                const ws = XLSX.utils.aoa_to_sheet(data); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Solia_Booking_Report");
+                XLSX.writeFile(wb, `SOLIA_GROUP_BC_RAP_CAN_${new Date().toISOString().slice(0,10)}.xlsx`);
+                addLog("Đã trích xuất báo cáo giao dịch chuẩn Excel (.xlsx)", "success");
+            } catch (err) { showCustomAlert("Lỗi", "Không thể xuất file Excel."); }
+        }
+
+        function addLog(message, type = 'info') {
+            const logContainer = document.getElementById('log-container'); const time = new Date().toLocaleTimeString();
+            if (logContainer.querySelector('.italic')) logContainer.innerHTML = '';
+            let borderAndText = 'border-slate-800 text-slate-300', dotColor = 'bg-slate-500';
+            if (type === 'success') { borderAndText = 'border-emerald-900/30 text-emerald-400 bg-emerald-950/20'; dotColor = 'bg-emerald-500'; } 
+            else if (type === 'warning') { borderAndText = 'border-amber-900/30 text-amber-400 bg-amber-950/20'; dotColor = 'bg-amber-500'; } 
+            else if (type === 'danger') { borderAndText = 'border-rose-900/40 text-rose-400 bg-rose-950/30 active-pulse'; dotColor = 'bg-rose-500'; }
+            const logItem = document.createElement('div'); logItem.className = `p-2.5 rounded border flex items-start gap-2 ${borderAndText}`;
+            logItem.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dotColor} mt-1.5 shrink-0"></span><div class="flex-1"><p class="font-medium tracking-tight leading-relaxed">${message}</p><span class="text-[9px] text-slate-500 block mt-0.5">${time}</span></div>`;
+            logContainer.prepend(logItem); if (logContainer.children.length > 50) logContainer.removeChild(logContainer.lastChild);
+        }
+
+        function clearLogs() { document.getElementById('log-container').innerHTML = '<div class="text-slate-500 italic text-center py-4">Chưa có hoạt động...</div>'; }
+        function triggerAlarm(bookingId) { 
+            const booking = bookings.find(b => b.id === bookingId);
+            const maxMin = booking ? Math.round(booking.maxTime / 60) : 3;
+            document.getElementById('alarm-booking-id').textContent = String(bookingId).padStart(3, '0'); 
+            const alarmDesc = document.querySelector('#alarm-modal p');
+            if (alarmDesc) alarmDesc.innerHTML = `Lượt giữ chỗ số <span id="alarm-booking-id" class="font-bold text-rose-400 text-lg">${String(bookingId).padStart(3, '0')}</span> đã hết thời gian giữ căn ${maxMin} phút.`;
+            document.getElementById('alarm-modal').classList.remove('hidden'); 
+            triggerAlarmSound(); 
+        }
+        function stopAlarm() { document.getElementById('alarm-modal').classList.add('hidden'); stopAlarmSound(); }
+        function reCountAlarmBooking() { 
+            const bookingId = parseInt(document.getElementById('alarm-booking-id').textContent); 
+            stopAlarm(); 
+            alarmTriggeredIds.delete(bookingId); // Cho phép alarm lại sau khi gia hạn
+            startTimer(bookingId); 
+        }
+
+        function promptResetAll() {
+            executeSecureAction(() => {
+                showCustomConfirm("Xác nhận cài đặt lại hệ thống", "Anh Thành có chắc chắn muốn giải phóng và xóa sạch toàn bộ dữ liệu hiện tại không?", function() {
+                    bookings.forEach(b => { if (b.timerId) clearInterval(b.timerId); }); 
+                    alarmTriggeredIds.clear();
+                    initializeData(); selectRange(1, 200); addLog("Khởi tạo lại toàn bộ danh sách Ráp Căn theo lệnh Admin.", "danger"); saveAllData();
+                });
+            });
+        }
+
+        document.getElementById('default-time-select').addEventListener('change', function(e) {
+            const newSeconds = parseInt(e.target.value); bookings.forEach(b => { if (b.status === 'idle') { b.timeLeft = newSeconds; b.maxTime = newSeconds; } }); renderGrid(); saveAllData();
+        });
+    </script>
+
+    <!-- EXCEL DIRECT IMPORT (.xlsx) -->
+    <script>
+        function openExcelImportModal() { executeSecureAction(() => { document.getElementById('excel-paste-area').value = ''; document.getElementById('excel-import-modal').classList.remove('hidden'); }); }
+        function closeExcelImportModal() { document.getElementById('excel-import-modal').classList.add('hidden'); }
+        function handleExcelUpload(event) {
+            const file = event.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result); const workbook = XLSX.read(data, { type: 'array' }); const worksheet = workbook.Sheets[workbook.SheetNames[0]]; const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                    let successCount = 0;
+                    jsonData.forEach((row, index) => {
+                        if (index === 0 && isNaN(parseInt(row[0]))) return;
+                        const stt = parseInt(row[0]);
+                        if (!isNaN(stt) && stt >= 1 && stt <= TOTAL_BOOKINGS) {
+                            const booking = bookings.find(b => b.id === stt);
+                            if (booking) { booking.clientName = String(row[1] || '').trim(); booking.cccd = String(row[2] || '').trim(); booking.agencyName = String(row[3] || '').trim(); successCount++; }
+                        }
+                    });
+                    closeExcelImportModal(); renderGrid(); saveAllData();
+                    // Kiểm tra trùng mã căn trong toàn bộ dữ liệu sau khi nạp Excel
+                    warnDuplicateUnitCodesInSystem();
+                    addLog(`Nạp thành công ${successCount} dữ liệu trực tiếp từ file Excel (.xlsx).`, "success"); showCustomAlert("Nhập Excel Thành Công!", `Đã nạp danh sách khách hàng chờ vào hệ thống.`);
+                } catch (err) { showCustomAlert("Lỗi định dạng", "File Excel không đúng cấu trúc mẫu."); }
+            }; reader.readAsArrayBuffer(file);
+        }
+
+        function processExcelPaste() {
+            const pasteText = document.getElementById('excel-paste-area').value; if (!pasteText.trim()) return;
+            const lines = pasteText.split('\n'); let successCount = 0;
+            lines.forEach(line => {
+                if (!line.trim()) return; const cols = line.split('\t');
+                if (cols.length >= 2) {
+                    const stt = parseInt(cols[0].trim());
+                    if (!isNaN(stt) && stt >= 1 && stt <= TOTAL_BOOKINGS) {
+                        const booking = bookings.find(b => b.id === stt);
+                        if (booking) { booking.clientName = cols[1]?.trim() || ''; booking.cccd = cols[2]?.trim() || ''; booking.agencyName = cols[3]?.trim() || ''; successCount++; }
+                    }
+                }
+            });
+            closeExcelImportModal(); renderGrid(); saveAllData();
+            // Kiểm tra trùng mã căn trong toàn bộ dữ liệu sau khi dán
+            warnDuplicateUnitCodesInSystem();
+            addLog(`Nạp thành công danh sách dán Excel: ${successCount} khách hàng.`, "success");
+        }
+    </script>
+
+    <!-- CONTROL MODAL DRIVERS -->
+    <script>
+        function openControlPanel(bookingId) {
+            currentSelectedBookingId = bookingId; const booking = bookings.find(b => b.id === bookingId); if (!booking) return;
+            document.getElementById('modal-booking-id').textContent = String(booking.id).padStart(3, '0');
+            document.getElementById('modal-timer-display').textContent = formatTime(booking.timeLeft);
+            document.getElementById('modal-custom-time').value = booking.timeLeft;
+            document.getElementById('modal-unit-code').value = booking.unitCode || '';
+            // Kiểm tra trùng mã căn ngay khi mở modal (nếu đã có mã căn sẵn)
+            setTimeout(() => { if (booking.unitCode) checkDuplicateUnitCode(booking.unitCode); else clearDuplicateWarning(); }, 50);
+            document.getElementById('modal-client-name').value = booking.clientName || '';
+            document.getElementById('modal-agency-name').value = booking.agencyName || '';
+            document.getElementById('modal-cccd').value = booking.cccd || '';
+
+            const confTimeContainer = document.getElementById('modal-confirmed-time-container'); const confTimeValue = document.getElementById('modal-confirmed-time');
+            if (booking.status === 'confirmed' && booking.confirmedAt) { confTimeContainer.classList.remove('hidden'); confTimeValue.textContent = booking.confirmedAt; } 
+            else confTimeContainer.classList.add('hidden');
+
+            document.getElementById('modal-autofilled-badge').className = (booking.clientName && booking.status === 'idle') ? 'text-[9px] font-semibold bg-indigo-950 text-indigo-400 border border-indigo-900/30 px-1.5 py-0.5 rounded block' : 'hidden';
+
+            const badge = document.getElementById('modal-status-badge'); badge.className = 'inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold ';
+            if (booking.status === 'idle') {
+                if (booking.clientName) { badge.textContent = 'Đã Có Khách - Chờ Ráp Căn'; badge.className += 'bg-gold-500/20 text-gold-500 border border-gold-500/20'; }
+                else { badge.textContent = 'Trống - Chưa Có Khách'; badge.className += 'bg-slate-800 text-slate-300'; }
+            } else if (booking.status === 'active') { badge.textContent = 'Đang Đếm Ngược Ưu Tiên'; badge.className += 'bg-amber-500/20 text-amber-400'; }
+            else if (booking.status === 'paused') { badge.textContent = 'Đang Tạm Dừng'; badge.className += 'bg-slate-700 text-slate-300'; }
+            else if (booking.status === 'expired') { badge.textContent = 'Hết Lượt Ưu Tiên'; badge.className += 'bg-rose-500/20 text-rose-400'; }
+            else if (booking.status === 'confirmed') { badge.textContent = 'ĐÃ CHUYỂN CỌC KHÔNG HOÀN LẠI'; badge.className += 'bg-emerald-500/20 text-emerald-400'; }
+
+            const btnStart = document.getElementById('modal-btn-start'); const btnPause = document.getElementById('modal-btn-pause');
+            if (booking.status === 'active') { btnStart.classList.add('hidden'); btnPause.classList.remove('hidden'); } 
+            else { btnStart.classList.remove('hidden'); btnPause.classList.add('hidden'); }
+            // Khóa nút Ưu Tiên nếu booking đã xác nhận cọc - không cho đè lên
+            if (booking.status === 'confirmed') { btnStart.disabled = true; btnStart.classList.add('opacity-40', 'cursor-not-allowed'); } 
+            else { btnStart.disabled = false; btnStart.classList.remove('opacity-40', 'cursor-not-allowed'); }
+
+            // Cập nhật label nút Ưu Tiên theo thời gian mặc định đang chọn
+            const defaultSec = parseInt(document.getElementById('default-time-select').value);
+            const defaultMin = Math.round(defaultSec / 60);
+            const btnStartLabel = document.querySelector('#modal-btn-start span');
+            if (btnStartLabel) btnStartLabel.textContent = `Ưu Tiên ${defaultMin}'`;
+
+            document.getElementById('control-modal').classList.remove('hidden');
+            setTimeout(() => { const uInp = document.getElementById('modal-unit-code'); uInp.focus(); uInp.select(); }, 150);
+        }
+
+        function closeModal() { document.getElementById('control-modal').classList.add('hidden'); clearDuplicateWarning(); currentSelectedBookingId = null; }
+
+        function applyCustomTime() {
+            if (!currentSelectedBookingId) return; const customSec = parseInt(document.getElementById('modal-custom-time').value);
+            if (customSec && customSec > 0) {
+                const booking = bookings.find(b => b.id === currentSelectedBookingId);
+                if (booking) { 
+                    booking.timeLeft = customSec; 
+                    booking.maxTime = customSec; 
+                    // Nếu đang đếm, cập nhật lại mốc kết thúc theo thời gian mới
+                    if (booking.status === 'active') {
+                        booking.timerEndTime = Date.now() + (customSec * 1000);
+                    }
+                    document.getElementById('modal-timer-display').textContent = formatTime(customSec); 
+                    updateCellUI(booking); 
+                    saveAllData(); 
+                }
+            }
+        }
+
+        // Quét toàn bộ hệ thống tìm trùng mã căn và log cảnh báo
+        function warnDuplicateUnitCodesInSystem() {
+            const codeMap = {};
+            bookings.forEach(b => {
+                if (!b.unitCode) return;
+                const key = b.unitCode.trim().toUpperCase();
+                if (!codeMap[key]) codeMap[key] = [];
+                codeMap[key].push(b);
+            });
+            let dupCount = 0;
+            Object.entries(codeMap).forEach(([code, list]) => {
+                if (list.length > 1) {
+                    dupCount++;
+                    const ids = list.map(b => `#${String(b.id).padStart(3,'0')}`).join(', ');
+                    addLog(`⚠️ TRÙNG MÃ CĂN [${code}] tại các ô: ${ids}`, "danger");
+                }
+            });
+            if (dupCount > 0) {
+                showCustomAlert(`⚠️ Phát Hiện ${dupCount} Mã Căn Bị Trùng`, `Hệ thống tìm thấy ${dupCount} mã căn bị trùng lặp trong dữ liệu vừa nạp.\n\nVui lòng kiểm tra Nhật Ký để xem danh sách chi tiết.`);
+            }
+        }
+
+        function checkDuplicateUnitCode(value) {
+            const input = document.getElementById('modal-unit-code');
+            const warningBox = document.getElementById('duplicate-unit-warning');
+            const warningDetail = document.getElementById('duplicate-unit-detail');
+            const wrapper = document.getElementById('unit-code-wrapper');
+
+            const code = value.trim().toUpperCase();
+            if (!code) {
+                // Reset về trạng thái bình thường
+                warningBox.classList.add('hidden');
+                input.classList.remove('border-rose-500', 'ring-1', 'ring-rose-500/50');
+                input.classList.add('border-indigo-500/50');
+                wrapper.classList.remove('border-rose-500/60', 'bg-rose-950/10');
+                wrapper.classList.add('border-indigo-900/20', 'bg-indigo-950/10');
+                return false; // không trùng
+            }
+
+            // Tìm các booking có cùng mã căn (bỏ qua ô đang được mở modal và ô idle không có data)
+            const duplicates = bookings.filter(b => {
+                if (b.id === currentSelectedBookingId) return false; // bỏ qua ô hiện tại
+                if (!b.unitCode) return false;
+                return b.unitCode.trim().toUpperCase() === code;
+            });
+
+            if (duplicates.length === 0) {
+                warningBox.classList.add('hidden');
+                input.classList.remove('border-rose-500', 'ring-1', 'ring-rose-500/50');
+                input.classList.add('border-indigo-500/50');
+                wrapper.classList.remove('border-rose-500/60', 'bg-rose-950/10');
+                wrapper.classList.add('border-indigo-900/20', 'bg-indigo-950/10');
+                return false;
+            }
+
+            // Có trùng - hiển thị cảnh báo
+            const statusNames = { idle: 'Chờ ráp', active: 'Đang đếm giờ', paused: 'Tạm dừng', expired: 'Quá hạn', confirmed: 'ĐÃ CHUYỂN CỌC' };
+            const details = duplicates.map(b => {
+                const st = statusNames[b.status] || b.status;
+                const clientInfo = b.clientName ? ` — KH: ${b.clientName}` : '';
+                return `• Ô #${String(b.id).padStart(3,'0')} [${st}]${clientInfo}`;
+            }).join('\n');
+
+            warningDetail.textContent = details;
+            warningBox.classList.remove('hidden');
+            input.classList.add('border-rose-500', 'ring-1', 'ring-rose-500/50');
+            input.classList.remove('border-indigo-500/50');
+            wrapper.classList.add('border-rose-500/60', 'bg-rose-950/10');
+            wrapper.classList.remove('border-indigo-900/20', 'bg-indigo-950/10');
+            lucide.createIcons();
+
+            // Kiểm tra xem có ô nào đã confirmed chưa (mức độ nguy hiểm cao nhất)
+            const hasConfirmed = duplicates.some(b => b.status === 'confirmed');
+            return { duplicates, hasConfirmed };
+        }
+
+        function clearDuplicateWarning() {
+            const input = document.getElementById('modal-unit-code');
+            const warningBox = document.getElementById('duplicate-unit-warning');
+            const wrapper = document.getElementById('unit-code-wrapper');
+            if (warningBox) warningBox.classList.add('hidden');
+            if (input) { input.classList.remove('border-rose-500', 'ring-1', 'ring-rose-500/50'); input.classList.add('border-indigo-500/50'); }
+            if (wrapper) { wrapper.classList.remove('border-rose-500/60', 'bg-rose-950/10'); wrapper.classList.add('border-indigo-900/20', 'bg-indigo-950/10'); }
+        }
+
+        function triggerModalAction(action) {
+            if (!currentSelectedBookingId) return;
+            if (action === 'start') {
+                const booking = bookings.find(b => b.id === currentSelectedBookingId);
+                if (booking) { 
+                    const newCode = document.getElementById('modal-unit-code').value.trim();
+                    booking.unitCode = newCode; 
+                    booking.clientName = document.getElementById('modal-client-name').value.trim(); 
+                    booking.agencyName = document.getElementById('modal-agency-name').value.trim(); 
+                    booking.cccd = document.getElementById('modal-cccd').value.trim(); 
+                    // Cảnh báo nếu mã căn bị trùng (không chặn ở bước start, chỉ cảnh báo)
+                    if (newCode) {
+                        const dupResult = checkDuplicateUnitCode(newCode);
+                        if (dupResult && dupResult.hasConfirmed) {
+                            showCustomAlert("⚠️ CẢNH BÁO TRÙNG MÃ CĂN", `Mã căn "${newCode}" đã được xác nhận chuyển cọc tại ô khác!\nKiểm tra lại trước khi tiếp tục.`);
+                            return; // Chặn hoàn toàn nếu đã có ô confirmed trùng mã
+                        }
+                        if (dupResult && dupResult.duplicates.length > 0) {
+                            // Chỉ cảnh báo, không chặn (ô kia chưa confirmed)
+                            const ids = dupResult.duplicates.map(b => `#${String(b.id).padStart(3,'0')}`).join(', ');
+                            addLog(`⚠️ CẢNH BÁO: Mã căn [${newCode}] tại ô #${String(currentSelectedBookingId).padStart(3,'0')} trùng với ô ${ids}. Kiểm tra lại!`, "danger");
+                        }
+                    }
+                }
+                startTimer(currentSelectedBookingId); closeModal();
+            } else if (action === 'pause') { pauseTimer(currentSelectedBookingId); closeModal(); } 
+            else if (action === 'confirm') {
+                const unitCode = document.getElementById('modal-unit-code').value.trim(); 
+                const clientName = document.getElementById('modal-client-name').value.trim(); 
+                const agencyName = document.getElementById('modal-agency-name').value.trim(); 
+                const cccd = document.getElementById('modal-cccd').value.trim();
+                if (!unitCode || !clientName || !agencyName || !cccd) { showCustomAlert("Thiếu thông tin bắt buộc", "Vui lòng nhập đầy đủ Mã Căn, Tên Khách, Tên Sàn, CCCD."); return; }
+                
+                // Kiểm tra trùng mã căn trước khi xác nhận cọc
+                const dupResult = checkDuplicateUnitCode(unitCode);
+                if (dupResult && dupResult.hasConfirmed) {
+                    // Đã có ô khác confirmed cùng mã → chặn hoàn toàn
+                    const confirmedOnes = dupResult.duplicates.filter(b => b.status === 'confirmed');
+                    const ids = confirmedOnes.map(b => `#${String(b.id).padStart(3,'0')} (KH: ${b.clientName || 'N/A'})`).join(', ');
+                    showCustomAlert("🚫 KHÔNG THỂ XÁC NHẬN - TRÙNG MÃ CĂN", `Mã căn "${unitCode}" ĐÃ ĐƯỢC CHUYỂN CỌC tại ô ${ids}.\n\nKhông thể xác nhận 2 lần trên cùng 1 căn. Kiểm tra lại mã căn!`);
+                    return;
+                }
+                if (dupResult && dupResult.duplicates.length > 0) {
+                    // Có ô khác đang active/paused/idle cùng mã → hỏi xác nhận lần 2
+                    const ids = dupResult.duplicates.map(b => `#${String(b.id).padStart(3,'0')}`).join(', ');
+                    showCustomConfirm(
+                        "⚠️ Phát Hiện Trùng Mã Căn",
+                        `Mã căn "${unitCode}" đang được dùng tại ô ${ids}.\n\nAnh có chắc chắn muốn xác nhận chuyển cọc không?`,
+                        function() { confirmBooking(currentSelectedBookingId, { unitCode, clientName, agencyName, cccd }); closeModal(); }
+                    );
+                    return;
+                }
+
+                confirmBooking(currentSelectedBookingId, { unitCode, clientName, agencyName, cccd }); closeModal();
+            } else if (action === 'reset') {
+                const targetId = currentSelectedBookingId;
+                executeSecureAction(() => {
+                    showCustomConfirm("Hủy giữ chỗ", `Xóa trạng thái ô số #${String(targetId).padStart(3, '0')}?`, function() { resetTimer(targetId); closeModal(); });
+                });
+            }
+        }
+    </script>
+
+    <!-- INITIATION ON WINDOW LOAD -->
+    <script>
+        window.onload = function() {
+            initializeData(); loadSavedData(); selectRange(1, 200);
+            if (sessionStorage.getItem("admin_authorized") === "true") { isAdminUnlocked = true; updateAdminLockUI(); }
+            updateSystemClock(); setInterval(updateSystemClock, 1000);
+            addLog("Hệ thống ráp căn Solia Group đã sẵn sàng vận hành cục bộ an toàn.", "success");
+        }
+    </script>
+</body>
+</html>
